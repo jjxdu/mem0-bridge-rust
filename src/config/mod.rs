@@ -1,0 +1,107 @@
+//! Configuration management
+
+use anyhow::{Context, Result};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Config {
+    pub ollama_url: String,
+    pub embed_model: String,
+    pub llm_model: String,
+    pub qdrant_url: String,
+    pub collection: String,
+    pub user_id: String,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            ollama_url: "http://localhost:11434".to_string(),
+            embed_model: "qwen3-embedding".to_string(),
+            llm_model: "qwen2.5:3b".to_string(),
+            qdrant_url: "http://localhost:6333".to_string(),
+            collection: "mem0_memories".to_string(),
+            user_id: "openclaw".to_string(),
+        }
+    }
+}
+
+impl Config {
+    /// Load configuration from file or use defaults
+    pub fn load() -> Result<Self> {
+        let config_paths = vec![
+            "/root/.openclaw/mem0/config.json",
+            "/etc/mem0/config.json",
+            "./config.json",
+        ];
+        
+        for path in &config_paths {
+            if Path::new(path).exists() {
+                log::info!("Loading config from {}", path);
+                let content = std::fs::read_to_string(path)
+                    .with_context(|| format!("Failed to read {}", path))?;
+                    
+                // Try new format first
+                if let Ok(config) = serde_json::from_str::<ConfigFile>(&content) {
+                    let mut cfg = Config::default();
+                    if let Some(embedding) = config.embedding {
+                        if let Some(model) = embedding.model {
+                            cfg.embed_model = model;
+                        }
+                    }
+                    if let Some(llm) = config.llm {
+                        if let Some(model) = llm.model {
+                            cfg.llm_model = model;
+                        }
+                    }
+                    if let Some(qdrant) = config.qdrant {
+                        let port = qdrant.port.unwrap_or(6333);
+                        cfg.qdrant_url = format!("http://{}:{}", 
+                            qdrant.host.unwrap_or_else(|| "localhost".to_string()),
+                            port
+                        );
+                    }
+                    if let Some(user_id) = config.user_id {
+                        cfg.user_id = user_id;
+                    }
+                    log::info!("Config loaded: embed_model={}", cfg.embed_model);
+                    return Ok(cfg);
+                }
+                
+                // Try legacy format
+                if let Ok(cfg) = serde_json::from_str::<Config>(&content) {
+                    log::info!("Config loaded (legacy format): embed_model={}", cfg.embed_model);
+                    return Ok(cfg);
+                }
+            }
+        }
+        
+        log::info!("No config file found, using defaults");
+        Ok(Config::default())
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct ConfigFile {
+    embedding: Option<EmbeddingConfig>,
+    llm: Option<LLMConfig>,
+    qdrant: Option<QdrantConfig>,
+    user_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct EmbeddingConfig {
+    model: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct LLMConfig {
+    model: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct QdrantConfig {
+    host: Option<String>,
+    port: Option<u16>,
+}
