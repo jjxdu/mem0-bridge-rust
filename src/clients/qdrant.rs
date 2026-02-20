@@ -255,23 +255,32 @@ impl QdrantClient {
             "{}/collections/{}/points/{}",
             self.base_url, self.collection, point_id
         );
-        
+
         #[derive(Deserialize)]
         struct GetResponse {
-            result: crate::models::SearchResult,
+            result: Option<crate::models::SearchResult>,
+            status: Option<serde_json::Value>,
         }
-        
+
         let resp = self.client
             .get(&url)
             .send()
             .await
             .context("Failed to get point")?;
-        
-        let result: GetResponse = resp
+
+        let response: GetResponse = resp
             .json()
             .await
             .context("Failed to parse get response")?;
-        
-        Ok(result.result)
+
+        // 檢查是否有錯誤
+        if let Some(status) = response.status {
+            if let Some(error) = status.get("error") {
+                anyhow::bail!("Memory not found: {}", error);
+            }
+        }
+
+        // 返回結果
+        response.result.ok_or_else(|| anyhow::anyhow!("Memory not found"))
     }
 }

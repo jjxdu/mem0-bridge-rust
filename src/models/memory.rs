@@ -67,6 +67,7 @@ impl From<Memory> for MemoryPayload {
 #[derive(Debug, Deserialize, serde::Serialize)]
 pub struct SearchResult {
     pub id: i64,
+    #[serde(default)]
     pub score: f64,
     pub payload: MemoryPayload,
 }
