@@ -14,6 +14,7 @@ A robust memory bridge with Ollama + Qdrant, rewritten in Rust for better CLI ex
 - Filter search by tags
 - List all tags
 - Tag statistics
+- Tag cleanup (remove invalid tags)
 
 ✅ **Intuitive CLI**
 - Built with clap
@@ -24,6 +25,13 @@ A robust memory bridge with Ollama + Qdrant, rewritten in Rust for better CLI ex
 - Strong typing with Rust's type system
 - anyhow for error context
 - Graceful degradation
+- Input validation
+
+✅ **Advanced Features**
+- JSON output mode (`--json`)
+- Verbose mode (`--verbose`)
+- Progress indicators
+- Delete/Get memories by ID
 
 ## Installation
 
@@ -35,51 +43,76 @@ cp target/release/mem0-bridge /usr/local/bin/mem0-bridge-rust
 
 ## Usage
 
+### Global Options
+```bash
+# Verbose output (shows progress)
+mem0-bridge --verbose add "Memory"
+
+# JSON output (for scripting)
+mem0-bridge --json search "query"
+```
+
 ### Status
 ```bash
-mem0-bridge-rust status
+mem0-bridge status
+mem0-bridge --json status
 ```
 
 ### Add Memory
 ```bash
 # Basic
-mem0-bridge-rust add "User prefers dark mode"
+mem0-bridge add "User prefers dark mode"
 
 # With tags
-mem0-bridge-rust add "Contact info: John, Taipei" --tag contact --tag person
+mem0-bridge add "Contact info: John, Taipei" --tag contact --tag person
 
 # Or
-mem0-bridge-rust add "Contact info: John, Taipei" -t contact -t person
+mem0-bridge add "Contact info: John, Taipei" -t contact -t person
 ```
 
 ### Search
 ```bash
 # Basic search
-mem0-bridge-rust search "dark mode"
+mem0-bridge search "dark mode"
 
 # With tag filter
-mem0-bridge-rust search "John" --tag contact
+mem0-bridge search "John" --tag contact
 
 # Multiple tags (AND logic)
-mem0-bridge-rust search "John" -t contact -t person
+mem0-bridge search "John" -t contact -t person
 
 # Limit results
-mem0-bridge-rust search "preferences" --limit 10
+mem0-bridge search "preferences" --limit 10
+
+# JSON output
+mem0-bridge --json search "dark mode"
 ```
 
 ### Tag Management
 ```bash
 # List all tags
-mem0-bridge-rust tags list
+mem0-bridge tags list
 
 # Show statistics
-mem0-bridge-rust tags stats
+mem0-bridge tags stats
+
+# Clean up invalid tags
+mem0-bridge tags clean
+```
+
+### Memory Operations
+```bash
+# Get memory by ID
+mem0-bridge get 1234567890
+
+# Delete memory by ID
+mem0-bridge delete 1234567890
 ```
 
 ### Sync
 ```bash
 # Sync MEMORY.md files
-mem0-bridge-rust sync
+mem0-bridge sync
 ```
 
 ## Configuration
@@ -120,6 +153,8 @@ Config file: `/root/.openclaw/mem0/config.json`
 │   └── models/
 │       ├── mod.rs
 │       └── memory.rs     # Data structures
+├── tests/
+│   └── integration_test.rs
 └── target/
     └── release/
         └── mem0-bridge   # Compiled binary
@@ -147,16 +182,25 @@ Config file: `/root/.openclaw/mem0/config.json`
    - Flags can be anywhere: `search -t contact "query"`
    - Auto-generated help: `--help`
    - Subcommands: `tags list`, `tags stats`
+   - JSON output: `--json`
+   - Verbose mode: `--verbose`
 
 3. **Robust Writes**
    - Auto-retry on failure
    - Exponential backoff
    - Better error messages
+   - Input validation
 
 4. **Type Safety**
    - Compile-time guarantees
    - No runtime panics
    - Better memory safety
+
+5. **New Features**
+   - Delete memories by ID
+   - Get memory details
+   - Clean invalid tags
+   - Progress indicators
 
 ## Dependencies
 
@@ -167,6 +211,20 @@ Config file: `/root/.openclaw/mem0/config.json`
 - anyhow/thiserror: Error handling
 - chrono: Date/time
 - log/env_logger: Logging
+- tempfile: Testing
+
+## Testing
+
+```bash
+# Run unit tests
+cargo test
+
+# Run integration tests
+cargo test --test integration_test
+
+# Run with verbose output
+RUST_BACKTRACE=1 cargo test
+```
 
 ## Performance
 

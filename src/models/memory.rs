@@ -64,7 +64,7 @@ impl From<Memory> for MemoryPayload {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, serde::Serialize)]
 pub struct SearchResult {
     pub id: i64,
     pub score: f64,
@@ -94,4 +94,58 @@ pub struct SearchCondition {
 #[derive(Debug, Serialize)]
 pub struct MatchValue {
     pub value: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    
+    #[test]
+    fn test_memory_new() {
+        let mem = Memory::new(
+            "Test content".to_string(),
+            vec!["fact1".to_string(), "fact2".to_string()],
+            vec!["tag1".to_string()],
+            "user1".to_string(),
+        );
+        
+        assert_eq!(mem.content, "Test content");
+        assert_eq!(mem.facts.len(), 2);
+        assert_eq!(mem.tags, vec!["tag1"]);
+        assert_eq!(mem.user_id, "user1");
+        assert!(mem.id > 0);
+    }
+    
+    #[test]
+    fn test_memory_payload_from() {
+        let mem = Memory::new(
+            "Content".to_string(),
+            vec!["Fact".to_string()],
+            vec!["tag".to_string()],
+            "user".to_string(),
+        );
+        
+        let payload: MemoryPayload = mem.clone().into();
+        
+        assert_eq!(payload.content, "Content");
+        assert_eq!(payload.facts, vec!["Fact"]);
+        assert_eq!(payload.tags, vec!["tag"]);
+        assert_eq!(payload.user_id, "user");
+    }
+    
+    #[test]
+    fn test_search_filter_serialization() {
+        let filter = SearchFilter {
+            must: vec![
+                SearchCondition {
+                    key: "tags".to_string(),
+                    r#match: MatchValue { value: "contact".to_string() },
+                }
+            ],
+        };
+        
+        let json = serde_json::to_string(&filter).unwrap();
+        assert!(json.contains("\"key\":\"tags\""));
+        assert!(json.contains("\"value\":\"contact\""));
+    }
 }

@@ -62,7 +62,7 @@ impl QdrantClient {
         let client = Client::builder()
             .timeout(Duration::from_secs(10))
             .build()
-            .unwrap();
+            .expect("Failed to create HTTP client - TLS init error");
         
         Self {
             base_url: base_url.to_string(),
@@ -220,5 +220,58 @@ impl QdrantClient {
             .await
             .context("Failed to connect to Qdrant")?;
         Ok(())
+    }
+    
+    /// Delete a point by ID
+    pub async fn delete_point(&self, point_id: i64) -> Result<()> {
+        let url = format!(
+            "{}/collections/{}/points/delete",
+            self.base_url, self.collection
+        );
+        
+        #[derive(Serialize)]
+        struct DeleteRequest {
+            points: Vec<i64>,
+        }
+        
+        let req = DeleteRequest {
+            points: vec![point_id],
+        };
+        
+        self.client
+            .post(&url)
+            .json(&req)
+            .send()
+            .await
+            .context("Failed to delete point")?;
+        
+        log::debug!("Deleted point {}", point_id);
+        Ok(())
+    }
+    
+    /// Get a point by ID
+    pub async fn get_point(&self, point_id: i64) -> Result<crate::models::SearchResult> {
+        let url = format!(
+            "{}/collections/{}/points/{}",
+            self.base_url, self.collection, point_id
+        );
+        
+        #[derive(Deserialize)]
+        struct GetResponse {
+            result: crate::models::SearchResult,
+        }
+        
+        let resp = self.client
+            .get(&url)
+            .send()
+            .await
+            .context("Failed to get point")?;
+        
+        let result: GetResponse = resp
+            .json()
+            .await
+            .context("Failed to parse get response")?;
+        
+        Ok(result.result)
     }
 }

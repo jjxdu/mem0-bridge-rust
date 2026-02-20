@@ -44,7 +44,7 @@ impl OllamaClient {
         let client = Client::builder()
             .timeout(Duration::from_secs(30))
             .build()
-            .unwrap();
+            .expect("Failed to create HTTP client - TLS init error");
         
         Self {
             base_url: base_url.to_string(),
