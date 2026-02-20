@@ -10,7 +10,7 @@ use crate::clients::{OllamaClient, QdrantClient};
 use crate::config::Config;
 use crate::models::{Memory, MemoryPayload, QdrantPoint, SearchCondition, SearchFilter, SearchRequest, MatchValue, SearchResult};
 
-const MAX_TEXT_LENGTH: usize = 10000;
+const MAX_TEXT_LENGTH: usize = 5000;  // 降低到 5000，避免 Ollama 超時
 const MAX_TAG_LENGTH: usize = 100;
 const MAX_TAGS: usize = 20;
 
